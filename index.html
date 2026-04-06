@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intranet GEST-LINE</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:13px;color:#1a1a1a;background:#f5f5f3}
+.app{min-height:100vh;display:flex;flex-direction:column}
+.topnav{background:#0f1f3d;height:52px;display:flex;align-items:center;padding:0 20px;gap:0;flex-shrink:0;position:sticky;top:0;z-index:100}
+.brand{color:#fff;font-size:15px;font-weight:600;margin-right:24px;display:flex;align-items:center;gap:8px}
+.brand-icon{width:28px;height:28px;background:rgba(74,158,255,.25);border-radius:7px;display:flex;align-items:center;justify-content:center}
+.tnav-btn{height:52px;padding:0 14px;display:flex;align-items:center;gap:7px;font-size:12px;color:rgba(255,255,255,.6);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap;border-left:none;border-right:none;border-top:none;background:none;font-family:inherit}
+.tnav-btn:hover{color:#fff;background:rgba(255,255,255,.06)}
+.tnav-btn.active{color:#fff;border-bottom-color:#4a9eff;background:rgba(74,158,255,.08)}
+.tnav-icon{width:15px;height:15px;flex-shrink:0}
+.user-area{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:12px;color:rgba(255,255,255,.6)}
+.avatar{width:30px;height:30px;border-radius:50%;background:#185FA5;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff}
+
+/* Indicateur sync */
+.sync-indicator{display:flex;align-items:center;gap:5px;font-size:10px;color:rgba(255,255,255,.5);padding:3px 9px;border-radius:20px;border:1px solid rgba(255,255,255,.15);transition:all .3s}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#9a9a9a;transition:background .3s}
+.sync-indicator.connected .sync-dot{background:#1e7e34;animation:pulse 2s infinite}
+.sync-indicator.saving .sync-dot{background:#f39c12}
+.sync-indicator.error .sync-dot{background:#c0392b}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* Toast notification */
+.toast{position:fixed;bottom:24px;right:24px;background:#0f1f3d;color:#fff;padding:10px 18px;border-radius:10px;font-size:12px;z-index:999;opacity:0;transform:translateY(10px);transition:all .3s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+
+.main{flex:1}
+.view{display:none}.view.active{display:block}
+
+/* ACCUEIL */
+.home-wrap{padding:36px 28px;max-width:860px}
+.home-greeting{font-size:24px;font-weight:700;margin-bottom:6px}
+.home-sub{font-size:13px;color:#6b6b6b;margin-bottom:32px;line-height:1.6}
+.home-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.hs-card{background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:8px;padding:16px 18px}
+.hs-num{font-size:28px;font-weight:700}
+.hs-lbl{font-size:11px;color:#6b6b6b;margin-top:3px}
+
+/* FORMULAIRES */
+.fwrap{padding:18px 22px}
+.ftoolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.fpage-title{font-size:17px;font-weight:700}
+.fsearch{position:relative;flex:1;min-width:200px;max-width:340px}
+.fsearch input{width:100%;height:36px;padding:0 12px 0 34px;border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;color:#1a1a1a;font-size:12px;font-family:inherit}
+.fsearch input:focus{outline:none;border-color:#185FA5}
+.fsearch-ico{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:#9a9a9a}
+.fcats{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+.fcat{padding:5px 13px;border-radius:20px;border:1px solid rgba(0,0,0,.1);background:#fff;font-size:11px;color:#6b6b6b;cursor:pointer;transition:all .15s;font-family:inherit}
+.fcat:hover,.fcat.active{border-color:#185FA5;background:#E6F1FB;color:#0C447C}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.fcard{background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:12px;padding:16px 18px;transition:all .15s}
+.fcard:hover{border-color:#185FA5;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.fcard-hdr{display:flex;align-items:flex-start;gap:10px;margin-bottom:8px}
+.fcard-ico{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.fcard-title{font-size:13px;font-weight:600;line-height:1.3}
+.fcard-desc{font-size:11px;color:#6b6b6b;line-height:1.6;margin-bottom:12px}
+.fcard-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.fbadge{font-size:10px;padding:3px 9px;border-radius:20px;font-weight:600}
+.fdate{font-size:10px;color:#9a9a9a}
+.fcard-tool{background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:12px;padding:16px 18px;transition:all .15s;cursor:pointer}
+.fcard-tool:hover{border-color:#185FA5;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.fcard-tool-hdr{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.fcard-tool-title{font-size:13px;font-weight:600}
+.fcard-tool-desc{font-size:11px;color:#6b6b6b;line-height:1.6;margin-bottom:12px}
+.fcard-tool-foot{display:flex;align-items:center;justify-content:space-between}
+.btn-open-tool{padding:6px 14px;border-radius:8px;border:none;background:#0f1f3d;color:#fff;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn-open-tool:hover{background:#1a3a6f}
+.tool-badge{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:600}
+.btn-primary{padding:8px 16px;border-radius:8px;border:none;background:#0f1f3d;color:#fff;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px;font-family:inherit}
+.btn-primary:hover{background:#1a3a6f}
+.f-empty{display:none;color:#9a9a9a;font-size:13px;text-align:center;padding:40px;background:#fff;border-radius:12px;border:1px dashed rgba(0,0,0,.15)}
+
+/* OUTILS */
+.tool-view{display:none}.tool-view.active{display:block}
+.tool-back{display:flex;align-items:center;gap:8px;padding:10px 18px;border-bottom:1px solid rgba(0,0,0,.1);background:#fff;cursor:pointer;font-size:12px;color:#6b6b6b;font-family:inherit;border-left:none;border-right:none;border-top:none;width:100%;text-align:left}
+.tool-back:hover{background:#f5f5f3}
+
+/* SUIVI DETTES */
+.sd-hdr{background:#1e3a5f;color:#fff;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.sd-title{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.sd-controls{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.sd-field{display:flex;flex-direction:column;gap:2px}
+.sd-lbl{font-size:9px;opacity:.7;text-transform:uppercase;letter-spacing:.08em}
+.sd-sel{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);border-radius:6px;color:#fff;padding:4px 8px;font-size:11px;height:28px;font-family:inherit}
+.sd-sel option{color:#1a1a1a;background:#fff}
+.sd-date-inp{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);border-radius:6px;color:#fff;padding:4px 8px;font-size:11px;height:28px}
+.sd-tabs{display:flex;border-bottom:1px solid rgba(0,0,0,.1);padding:0 16px;background:#fff}
+.sd-tab{padding:9px 16px;font-size:12px;cursor:pointer;border-bottom:2px solid transparent;color:#6b6b6b;transition:all .15s;font-family:inherit;background:none;border-left:none;border-right:none;border-top:none}
+.sd-tab.active{color:#1e3a5f;border-bottom-color:#1e3a5f;font-weight:600}
+.sd-body{padding:16px 18px;background:#fff}
+.sd-sec-title{font-size:13px;font-weight:600;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.sd-total{background:#E6F1FB;color:#0C447C;font-size:11px;padding:4px 12px;border-radius:8px;font-weight:600}
+.exp-bar{display:flex;align-items:center;gap:8px;padding:9px 14px;background:#f5f5f3;border-radius:8px;margin-bottom:14px;font-size:11px;color:#6b6b6b}
+.btn-pdf{background:#c0392b;color:#fff;border:none;padding:5px 12px;border-radius:8px;font-size:11px;cursor:pointer;font-weight:600;font-family:inherit}
+.btn-xls{background:#1e7e34;color:#fff;border:none;padding:5px 12px;border-radius:8px;font-size:11px;cursor:pointer;font-weight:600;font-family:inherit}
+.tbl-scroll{overflow-x:auto;border:1px solid rgba(0,0,0,.1);border-radius:8px;margin-bottom:16px}
+.sd-tbl{width:100%;border-collapse:collapse;font-size:11px;min-width:820px}
+.sd-tbl th{background:#f5f5f3;padding:8px 10px;text-align:left;font-size:10px;font-weight:600;color:#6b6b6b;border-bottom:1px solid rgba(0,0,0,.1);white-space:nowrap;text-transform:uppercase;letter-spacing:.04em}
+.sd-tbl td{padding:8px 10px;border-bottom:1px solid rgba(0,0,0,.08);vertical-align:middle}
+.sd-tbl tr:last-child td{border-bottom:none}
+.sd-tbl tr:hover td{background:#f9f9f9}
+.sd-tbl td input,.sd-tbl td select{width:100%;border:1px solid transparent;background:transparent;color:#1a1a1a;font-size:11px;padding:2px 5px;border-radius:4px;height:25px;font-family:inherit}
+.sd-tbl td input:focus,.sd-tbl td select:focus{outline:none;border-color:#185FA5;background:#fff}
+.pen-pos{color:#c0392b;font-weight:600}
+.pen-zero{color:#9a9a9a}
+.btn-del-r{width:22px;height:22px;border:none;background:none;cursor:pointer;color:#9a9a9a;border-radius:4px;display:inline-flex;align-items:center;justify-content:center}
+.btn-del-r:hover{background:#FCEBEB;color:#c0392b}
+.add-sec{border:1px solid rgba(0,0,0,.1);border-radius:8px;padding:12px 14px;background:#f9f9f9}
+.add-title{font-size:11px;font-weight:600;color:#6b6b6b;margin-bottom:10px}
+.add-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:10px}
+.add-grid input,.add-grid select{width:100%;height:32px;padding:0 9px;border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;color:#1a1a1a;font-size:11px;font-family:inherit}
+.add-grid input:focus,.add-grid select:focus{outline:none;border-color:#185FA5}
+.rcap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.rcap-card{background:#f5f5f3;border-radius:8px;padding:12px 14px;border:1px solid rgba(0,0,0,.08)}
+.rcap-lbl{font-size:10px;color:#6b6b6b;margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+.rcap-val{font-size:20px;font-weight:700}
+.rcap-val.red{color:#c0392b}
+
+/* RAF */
+.raf-top{background:#0f1f3d;padding:0 16px;display:flex;align-items:center;height:44px}
+.raf-brand{color:#fff;font-size:13px;font-weight:600;margin-right:18px}
+.raf-brand span{color:#4a9eff}
+.raf-ntab{height:44px;padding:0 12px;display:flex;align-items:center;font-size:11px;color:rgba(255,255,255,.6);cursor:pointer;border-bottom:2px solid transparent}
+.raf-ntab.active{color:#fff;border-bottom-color:#4a9eff}
+.raf-subtabs{background:#162035;padding:7px 16px;display:flex;gap:6px;flex-wrap:wrap}
+.raf-stab{padding:4px 11px;border-radius:20px;font-size:11px;cursor:pointer;border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.7);transition:all .15s;white-space:nowrap;background:none;font-family:inherit}
+.raf-stab.active{background:#4a9eff;border-color:#4a9eff;color:#fff;font-weight:600}
+.raf-stats{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-bottom:1px solid rgba(0,0,0,.1)}
+.raf-sbox{padding:12px 18px;border-right:1px solid rgba(0,0,0,.1)}
+.raf-sbox:last-child{border-right:none}
+.raf-snum{font-size:22px;font-weight:700}
+.raf-snum.blue{color:#1a6fc4}.raf-snum.red{color:#c0392b}.raf-snum.green{color:#1e7e34}.raf-snum.amber{color:#b7640a}
+.raf-slbl{font-size:10px;color:#6b6b6b;text-transform:uppercase;letter-spacing:.06em;margin-top:2px}
+.raf-toolbar{padding:8px 16px;display:flex;align-items:center;gap:7px;border-bottom:1px solid rgba(0,0,0,.1);background:#fff;flex-wrap:wrap}
+.raf-search{flex:1;min-width:160px;position:relative}
+.raf-search input{width:100%;height:30px;padding:0 10px 0 28px;border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;color:#1a1a1a;font-size:11px;font-family:inherit}
+.raf-search input:focus{outline:none;border-color:#185FA5}
+.raf-sico{position:absolute;left:8px;top:50%;transform:translateY(-50%);color:#9a9a9a}
+.raf-fbtn{padding:4px 10px;border-radius:8px;border:1px solid rgba(0,0,0,.1);background:#fff;font-size:10px;cursor:pointer;color:#6b6b6b;white-space:nowrap;font-family:inherit}
+.raf-fbtn.active,.raf-fbtn:hover{background:#f5f5f3;color:#1a1a1a}
+.btn-add-soc{padding:4px 11px;border-radius:8px;border:1px solid #1e7e34;background:none;font-size:10px;cursor:pointer;color:#1e7e34;white-space:nowrap;font-family:inherit}
+.btn-add-soc:hover{background:#EAF3DE}
+.raf-tbl-wrap{overflow-x:auto;background:#fff}
+.raf-tbl{width:100%;border-collapse:collapse;font-size:11px;min-width:820px}
+.raf-tbl thead tr{background:#0f1f3d}
+.raf-tbl th{padding:9px 10px;text-align:left;font-size:10px;font-weight:600;color:rgba(255,255,255,.85);letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+.raf-tbl td{padding:8px 10px;border-bottom:1px solid rgba(0,0,0,.08);vertical-align:middle}
+.raf-tbl tr:hover td{background:#f9f9f9}
+.rbadge{display:inline-flex;align-items:center;gap:3px;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:600;white-space:nowrap}
+.rb-radie{background:#FAEEDA;color:#633806}.rb-dette{background:#FCEBEB;color:#791F1F}
+.rb-sortie{background:#FAEEDA;color:#633806}.rb-solde{background:#EAF3DE;color:#27500A}
+.raf-act{display:flex;gap:5px}
+.btn-mod{padding:3px 9px;background:#0f1f3d;color:#fff;border:none;border-radius:4px;font-size:10px;cursor:pointer;font-family:inherit}
+.btn-mod:hover{background:#1a3a6f}
+.btn-rcap2{padding:3px 9px;background:none;border:1px solid rgba(0,0,0,.15);border-radius:4px;font-size:10px;cursor:pointer;color:#6b6b6b;font-family:inherit}
+.btn-del2{width:22px;height:22px;background:none;border:1px solid #F09595;border-radius:4px;cursor:pointer;color:#c0392b;display:inline-flex;align-items:center;justify-content:center}
+.btn-del2:hover{background:#FCEBEB}
+
+/* PLANNING */
+.pl-hdr2{padding:12px 18px;border-bottom:1px solid rgba(0,0,0,.1);display:flex;align-items:center;justify-content:space-between;background:#fff}
+.pl-title{font-size:14px;font-weight:600}
+.pl-legend{display:flex;gap:10px;align-items:center;font-size:11px;color:#6b6b6b}
+.pl-dot{width:10px;height:10px;border-radius:3px}
+.pl-tabs{display:flex;border-bottom:1px solid rgba(0,0,0,.1);padding:0 16px;background:#fff}
+.pl-tab{padding:8px 14px;font-size:12px;cursor:pointer;color:#6b6b6b;border-bottom:2px solid transparent;transition:all .15s;font-family:inherit;background:none;border-left:none;border-right:none;border-top:none}
+.pl-tab.active{color:#185FA5;border-bottom-color:#185FA5;font-weight:600}
+.pl-controls{display:flex;gap:16px;padding:8px 16px;border-bottom:1px solid rgba(0,0,0,.1);background:#fff;flex-wrap:wrap}
+.pl-ctrl{display:flex;align-items:center;gap:6px;font-size:11px;color:#6b6b6b}
+.pl-ctrl select{height:28px;padding:0 8px;border:1px solid rgba(0,0,0,.1);border-radius:8px;background:#fff;color:#1a1a1a;font-size:11px;font-family:inherit}
+.pl-content{padding:14px 16px;background:#fff}
+.pl-sem-block{margin-bottom:20px}
+.pl-sem-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.pl-sem-lbl{font-size:12px;font-weight:600}
+.pl-sem-stats{font-size:10px;color:#6b6b6b}
+.pl-sem-stats .r{color:#185FA5;font-weight:600}.pl-sem-stats .l{color:#3B6D11;font-weight:600}
+.pl-days{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.pl-day-title{text-align:center;font-size:11px;color:#6b6b6b;margin-bottom:6px}
+.pl-day-cnt{font-weight:600;color:#1a1a1a}
+.dos-card{display:flex;align-items:center;justify-content:space-between;padding:4px 7px;border-radius:4px;margin-bottom:4px;border:1px solid #B5D4F4;background:#E6F1FB;font-size:10px;cursor:pointer;transition:all .15s}
+.dos-card.linda{border-color:#C0DD97;background:#EAF3DE}
+.dos-card:hover{opacity:.8}
+.dos-name{font-size:10px;color:#042C53;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dos-card.linda .dos-name{color:#173404}
+.dos-init{font-size:9px;font-weight:700;color:#185FA5;flex-shrink:0;margin-left:4px}
+.dos-card.linda .dos-init{color:#3B6D11}
+.btn-add-dos{width:100%;padding:4px;font-size:10px;color:#9a9a9a;border:1px dashed rgba(0,0,0,.2);border-radius:4px;background:none;cursor:pointer;text-align:center;font-family:inherit}
+.btn-add-dos:hover{background:#f5f5f3}
+.pl-tbl{width:100%;border-collapse:collapse;font-size:11px;border:1px solid rgba(0,0,0,.1);border-radius:8px;overflow:hidden}
+.pl-tbl th{background:#f5f5f3;padding:8px 12px;text-align:left;font-size:10px;font-weight:600;color:#6b6b6b;border-bottom:1px solid rgba(0,0,0,.1);text-transform:uppercase;letter-spacing:.04em}
+.pl-tbl td{padding:8px 12px;border-bottom:1px solid rgba(0,0,0,.08)}
+.pl-tbl tr:last-child td{border-bottom:none}
+.pl-tbl tr:hover td{background:#f9f9f9}
+
+/* MODAL */
+.gmodal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:flex-start;justify-content:center;padding-top:50px}
+.gmodal-bg.open{display:flex}
+.gmodal{background:#fff;border-radius:12px;width:100%;max-width:460px;max-height:85vh;overflow-y:auto;box-shadow:0 12px 48px rgba(0,0,0,.18)}
+.gmhdr{padding:14px 16px;border-bottom:1px solid rgba(0,0,0,.1);display:flex;align-items:center;justify-content:space-between}
+.gmtitle{font-size:14px;font-weight:600}
+.gmclose{width:28px;height:28px;border:none;background:none;cursor:pointer;color:#6b6b6b;border-radius:6px;font-size:20px;display:flex;align-items:center;justify-content:center}
+.gmclose:hover{background:#f5f5f3}
+.gmbody{padding:14px 16px}
+.gfg{margin-bottom:12px}
+.gfl{font-size:11px;font-weight:600;color:#6b6b6b;margin-bottom:4px;display:block;text-transform:uppercase;letter-spacing:.04em}
+.gfi{width:100%;height:34px;padding:0 10px;border:1px solid rgba(0,0,0,.12);border-radius:8px;background:#fff;color:#1a1a1a;font-size:12px;font-family:inherit}
+.gfi:focus{outline:none;border-color:#185FA5}
+.gfs{width:100%;height:34px;padding:0 10px;border:1px solid rgba(0,0,0,.12);border-radius:8px;background:#fff;color:#1a1a1a;font-size:12px;font-family:inherit}
+.gfta{width:100%;padding:8px 10px;border:1px solid rgba(0,0,0,.12);border-radius:8px;background:#fff;color:#1a1a1a;font-size:12px;min-height:70px;resize:vertical;font-family:inherit}
+.gfta:focus,.gfs:focus{outline:none;border-color:#185FA5}
+.gmftr{padding:12px 16px;border-top:1px solid rgba(0,0,0,.1);display:flex;justify-content:flex-end;gap:8px}
+.gbtn-c{padding:7px 14px;border-radius:8px;border:1px solid rgba(0,0,0,.15);background:none;font-size:12px;cursor:pointer;color:#1a1a1a;font-family:inherit}
+.gbtn-s{padding:7px 14px;border-radius:8px;border:none;background:#0f1f3d;color:#fff;font-size:12px;cursor:pointer;font-weight:600;font-family:inherit}
+</style>
+</head>
+<body>
+<div class="app" id="root">
+  <nav class="topnav">
+    <div class="brand">
+      <div class="brand-icon"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#4a9eff" stroke-width="1.5"><rect x="1" y="1" width="5" height="5" rx="1"/><rect x="8" y="1" width="5" height="5" rx="1"/><rect x="1" y="8" width="5" height="5" rx="1"/><rect x="8" y="8" width="5" height="5" rx="1"/></svg></div>
+      Intranet
+    </div>
+    <button class="tnav-btn active" onclick="goTo('accueil',this)">
+      <svg class="tnav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8L8 2l6 6"/><path d="M4 10v4h3v-3h2v3h3v-4"/></svg>Accueil
+    </button>
+    <button class="tnav-btn" onclick="goTo('formulaires',this)">
+      <svg class="tnav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="2" width="10" height="12" rx="1.5"/><line x1="5.5" y1="6" x2="10.5" y2="6"/><line x1="5.5" y1="9" x2="10.5" y2="9"/><line x1="5.5" y1="12" x2="8" y2="12"/></svg>Formulaires &amp; Outils
+    </button>
+    <div class="user-area">
+      <div class="sync-indicator" id="sync-indicator">
+        <div class="sync-dot"></div>
+        <span id="sync-label">Connexion...</span>
+      </div>
+      <div class="avatar">GL</div>
+      <span>GEST-LINE</span>
+    </div>
+  </nav>
+
+  <div class="main">
+    <div class="view active" id="view-accueil">
+      <div class="home-wrap">
+        <div class="home-greeting">Bonjour, GEST-LINE</div>
+        <div class="home-sub">Bienvenue sur votre intranet. Retrouvez tous vos formulaires et outils dans la section <strong>Formulaires &amp; Outils</strong>.</div>
+        <div class="home-stats">
+          <div class="hs-card"><div class="hs-num" id="hs-forms">—</div><div class="hs-lbl">Outils &amp; formulaires</div></div>
+          <div class="hs-card"><div class="hs-num" style="color:#c0392b" id="hs-dettes">—</div><div class="hs-lbl">Dettes sociales actives</div></div>
+          <div class="hs-card"><div class="hs-num" style="color:#185FA5" id="hs-dossiers">—</div><div class="hs-lbl">Dossiers planifiés</div></div>
+          <div class="hs-card"><div class="hs-num" style="color:#1e7e34" id="hs-np">—</div><div class="hs-lbl">Non planifiés</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="view" id="view-formulaires">
+      <div id="flist-view">
+        <div class="fwrap">
+          <div class="ftoolbar">
+            <div class="fpage-title">Formulaires &amp; Outils</div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <div class="fsearch"><svg class="fsearch-ico" width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5.5" cy="5.5" r="4"/><line x1="8.5" y1="8.5" x2="12" y2="12"/></svg><input type="text" id="f-search" placeholder="Rechercher..." oninput="renderFormulaires()"></div>
+              <button class="btn-primary" onclick="openFModal()"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="6" y1="1" x2="6" y2="11"/><line x1="1" y1="6" x2="11" y2="6"/></svg>Ajouter</button>
+            </div>
+          </div>
+          <div class="fcats">
+            <div class="fcat active" data-c="all" onclick="selFCat(this,'all')">Tous</div>
+            <div class="fcat" data-c="FISCAL" onclick="selFCat(this,'FISCAL')">Fiscal</div>
+            <div class="fcat" data-c="SOCIAL" onclick="selFCat(this,'SOCIAL')">Social</div>
+            <div class="fcat" data-c="COMPTABILITE" onclick="selFCat(this,'COMPTABILITE')">Comptabilité</div>
+            <div class="fcat" data-c="JURIDIQUE" onclick="selFCat(this,'JURIDIQUE')">Juridique</div>
+            <div class="fcat" data-c="GESTION" onclick="selFCat(this,'GESTION')">Gestion</div>
+            <div class="fcat" data-c="ADMINISTRATIF" onclick="selFCat(this,'ADMINISTRATIF')">Administratif</div>
+            <div class="fcat" data-c="AUTRES" onclick="selFCat(this,'AUTRES')">Autres</div>
+          </div>
+          <div class="fgrid" id="fgrid"></div>
+          <div id="f-empty" class="f-empty">Aucun élément trouvé.</div>
+        </div>
+      </div>
+
+      <div id="tool-dettes" class="tool-view">
+        <button class="tool-back" onclick="closeTool()">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9,1 3,6.5 9,12"/></svg>
+          Retour aux formulaires
+          <span style="margin-left:8px;font-size:10px;padding:2px 8px;border-radius:20px;background:#E6F1FB;color:#0C447C;font-weight:600">FISCAL</span>
+        </button>
+        <div class="sd-hdr">
+          <div class="sd-title"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#fff" stroke-width="1.5"><rect x="2" y="2" width="10" height="12" rx="1.5"/><line x1="4" y1="5" x2="10" y2="5"/><line x1="4" y1="8" x2="10" y2="8"/><line x1="4" y1="11" x2="7" y2="11"/></svg>Suivi des Dettes</div>
+          <div class="sd-controls">
+            <div class="sd-field"><span class="sd-lbl">Société</span><select class="sd-sel" id="sd-soc"><option>AB ISOLATION 71</option><option>ALPHA BÂTIMENT</option><option>BETA SERVICES</option></select></div>
+            <div class="sd-field"><span class="sd-lbl">Date</span><input type="date" class="sd-date-inp" id="sd-date"></div>
+          </div>
+        </div>
+        <div class="sd-tabs">
+          <div class="sd-tab active" onclick="sdTab('autres',this)">Autres dettes</div>
+          <div class="sd-tab" onclick="sdTab('prel',this)">Prélèvement à la source</div>
+          <div class="sd-tab" onclick="sdTab('rcap',this)">Récapitulatif</div>
+        </div>
+        <div class="sd-body" id="sd-body"></div>
+      </div>
+
+      <div id="tool-raf" class="tool-view">
+        <button class="tool-back" onclick="closeTool()">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9,1 3,6.5 9,12"/></svg>
+          Retour aux formulaires
+          <span style="margin-left:8px;font-size:10px;padding:2px 8px;border-radius:20px;background:#EAF3DE;color:#27500A;font-weight:600">SOCIAL</span>
+        </button>
+        <div class="raf-top">
+          <div class="raf-brand">Suivi <span>dettes sociales</span></div>
+          <div class="raf-ntab active">Liste des sociétés</div>
+          <div class="raf-ntab" onclick="openRafModal(-1)">Saisir / Modifier</div>
+        </div>
+        <div class="raf-subtabs">
+          <div class="raf-stab active" data-t="URSSAF/MSA" onclick="rafSelType(this)">URSSAF / MSA</div>
+          <div class="raf-stab" data-t="Prévoyance" onclick="rafSelType(this)">Prévoyance</div>
+          <div class="raf-stab" data-t="RetraiteCompl" onclick="rafSelType(this)">Retraite Compl.</div>
+          <div class="raf-stab" data-t="Mutuelle" onclick="rafSelType(this)">Mutuelle</div>
+          <div class="raf-stab" data-t="CIBTP" onclick="rafSelType(this)">CIBTP</div>
+          <div class="raf-stab" data-t="PROBTP" onclick="rafSelType(this)">PROBTP</div>
+        </div>
+        <div class="raf-stats">
+          <div class="raf-sbox"><div class="raf-snum blue" id="r-tot">0</div><div class="raf-slbl">Sociétés</div></div>
+          <div class="raf-sbox"><div class="raf-snum red" id="r-det">0</div><div class="raf-slbl">Avec dette</div></div>
+          <div class="raf-sbox"><div class="raf-snum green" id="r-sol">0</div><div class="raf-slbl">Solde à jour</div></div>
+          <div class="raf-sbox"><div class="raf-snum amber" id="r-rem">0</div><div class="raf-slbl">Remise</div></div>
+        </div>
+        <div class="raf-toolbar">
+          <div class="raf-search"><svg class="raf-sico" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="5" cy="5" r="3.5"/><line x1="7.5" y1="7.5" x2="11" y2="11"/></svg><input type="text" id="raf-q" placeholder="Rechercher..." oninput="renderRAF()"></div>
+          <button class="raf-fbtn active" data-f="toutes" onclick="rafSetF(this)">Toutes</button>
+          <button class="raf-fbtn" data-f="dette" onclick="rafSetF(this)">Avec dette</button>
+          <button class="raf-fbtn" data-f="solde" onclick="rafSetF(this)">Solde à jour</button>
+          <button class="raf-fbtn" data-f="autres" onclick="rafSetF(this)">Autres</button>
+          <button class="btn-add-soc" onclick="openRafModal(-1)">+ Ajouter</button>
+        </div>
+        <div class="raf-tbl-wrap"><table class="raf-tbl"><thead><tr><th></th><th>#</th><th>Société</th><th>Dette</th><th>Mise à jour</th><th>Cause</th><th>Périodes</th><th>Actions</th></tr></thead><tbody id="raf-tbody"></tbody></table></div>
+      </div>
+
+      <div id="tool-planning" class="tool-view">
+        <button class="tool-back" onclick="closeTool()">
+          <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9,1 3,6.5 9,12"/></svg>
+          Retour aux formulaires
+          <span style="margin-left:8px;font-size:10px;padding:2px 8px;border-radius:20px;background:#FAEEDA;color:#633806;font-weight:600">COMPTABILITÉ</span>
+        </button>
+        <div class="pl-hdr2">
+          <div class="pl-title">Planning des collaborateurs</div>
+          <div class="pl-legend"><div class="pl-dot" style="background:#B5D4F4"></div>Rita<div class="pl-dot" style="background:#C0DD97"></div>Linda</div>
+        </div>
+        <div class="pl-tabs">
+          <div class="pl-tab active" onclick="plTab('planning',this)">Planning</div>
+          <div class="pl-tab" onclick="plTab('nonpl',this)">Non planifiés</div>
+          <div class="pl-tab" onclick="plTab('recap-c',this)">Récap. collaborateur</div>
+          <div class="pl-tab" onclick="plTab('recap-s',this)">Récap. par semaine</div>
+        </div>
+        <div class="pl-controls">
+          <div class="pl-ctrl">Collaborateur : <select id="pl-fc" onchange="renderPlanning()"><option>Tous</option><option>Rita</option><option>Linda</option></select></div>
+          <div class="pl-ctrl">Semaine : <select id="pl-fs" onchange="renderPlanning()"><option>Toutes</option><option value="1">Semaine 1</option><option value="2">Semaine 2</option><option value="3">Semaine 3</option></select></div>
+        </div>
+        <div class="pl-content" id="pl-content"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="gmodal-bg" id="gmodal-bg">
+    <div class="gmodal">
+      <div class="gmhdr"><div class="gmtitle" id="gm-title">Modal</div><button class="gmclose" onclick="closeGModal()">&#215;</button></div>
+      <div class="gmbody" id="gm-body"></div>
+      <div class="gmftr"><button class="gbtn-c" onclick="closeGModal()">Annuler</button><button class="gbtn-s" id="gm-save">Enregistrer</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ════════════════════════════════════════════════════════
+//  ÉTAT GLOBAL
+// ════════════════════════════════════════════════════════
+const CAT_BG={FISCAL:'#E6F1FB',SOCIAL:'#EAF3DE',COMPTABILITE:'#FAEEDA',JURIDIQUE:'#EEEDFE',GESTION:'#E1F5EE',ADMINISTRATIF:'#FBEAF0',AUTRES:'#F1EFE8'};
+const CAT_TX={FISCAL:'#0C447C',SOCIAL:'#27500A',COMPTABILITE:'#633806',JURIDIQUE:'#3C3489',GESTION:'#085041',ADMINISTRATIF:'#72243E',AUTRES:'#444441'};
+const JOURS=['Lundi','Mardi','Mercredi','Jeudi','Vendredi'];
+const fmtE=v=>{const n=parseFloat(v)||0;return n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})};
+const tdayFmt=()=>new Date().toLocaleDateString('fr-FR');
+
+let appData = { formulaires:[], sdDettes:{autres:[],prel:[]}, rafData:[], plDossiers:[], plNonPl:[] };
+let saveTimer = null;
+let ws = null;
+
+// ════════════════════════════════════════════════════════
+//  SYNC SERVEUR
+// ════════════════════════════════════════════════════════
+function setSyncStatus(status, label) {
+  const ind = document.getElementById('sync-indicator');
+  const lbl = document.getElementById('sync-label');
+  ind.className = 'sync-indicator ' + status;
+  lbl.textContent = label;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+async function loadFromServer() {
+  try {
+    const r = await fetch('/data');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    appData = await r.json();
+    setSyncStatus('connected', 'Connecté');
+    renderAll();
+  } catch (e) {
+    setSyncStatus('error', 'Hors ligne');
+    console.error('Chargement échoué:', e);
+  }
+}
+
+function scheduleSave() {
+  setSyncStatus('saving', 'Sauvegarde...');
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try {
+      await fetch('/data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(appData)
+      });
+      setSyncStatus('connected', 'Sauvegardé');
+      showToast('✓ Données sauvegardées');
+    } catch (e) {
+      setSyncStatus('error', 'Erreur sauvegarde');
+      console.error('Sauvegarde échouée:', e);
+    }
+  }, 800);
+}
+
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}`);
+  ws.onopen = () => {
+    setSyncStatus('connected', 'Connecté');
+    setInterval(() => { if (ws && ws.readyState === 1) ws.send('__ping__'); }, 20000);
+  };
+  ws.onmessage = e => {
+    if (e.data === '__pong__') return;
+    try {
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'sync') {
+        appData = msg.data;
+        renderAll();
+        showToast('↻ Mise à jour reçue');
+      }
+    } catch (_) {}
+  };
+  ws.onclose = () => { setSyncStatus('error', 'Déconnecté'); setTimeout(connectWS, 3000); };
+  ws.onerror = () => ws.close();
+}
+
+function renderAll() {
+  updateCounters();
+  renderFormulaires();
+  const activeToolView = document.querySelector('.tool-view.active');
+  if (activeToolView) {
+    const id = activeToolView.id;
+    if (id === 'tool-dettes') renderDettes();
+    else if (id === 'tool-raf') renderRAF();
+    else if (id === 'tool-planning') renderPlanning();
+  }
+}
+
+function updateCounters() {
+  document.getElementById('hs-forms').textContent = 3 + (appData.formulaires||[]).length;
+  document.getElementById('hs-dettes').textContent = (appData.rafData||[]).filter(s=>s.statut==='dette').length;
+  document.getElementById('hs-dossiers').textContent = (appData.plDossiers||[]).length;
+  document.getElementById('hs-np').textContent = (appData.plNonPl||[]).length;
+}
+
+// ════════════════════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════════════════════
+function goTo(view, btn) {
+  document.querySelectorAll('.tnav-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+view).classList.add('active');
+  if (view === 'formulaires') { closeTool(); renderFormulaires(); }
+}
+
+function openTool(name) {
+  document.getElementById('flist-view').style.display = 'none';
+  document.querySelectorAll('.tool-view').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tool-'+name).classList.add('active');
+  if (name === 'dettes') { sdTabCurrent='autres'; document.querySelectorAll('.sd-tab').forEach((t,i)=>t.classList.toggle('active',i===0)); renderDettes(); }
+  else if (name === 'raf') renderRAF();
+  else if (name === 'planning') renderPlanning();
+}
+
+function closeTool() {
+  document.getElementById('flist-view').style.display = '';
+  document.querySelectorAll('.tool-view').forEach(t=>t.classList.remove('active'));
+  renderFormulaires();
+}
+
+// ════════════════════════════════════════════════════════
+//  FORMULAIRES
+// ════════════════════════════════════════════════════════
+const OUTILS = [
+  {title:'Suivi des Dettes',      desc:'Gérez les dettes TVA, IS et le prélèvement à la source avec calcul des pénalités automatique.', cat:'FISCAL',       tool:'dettes'},
+  {title:'Suivi dettes sociales', desc:'Suivez les restes à financer URSSAF, Prévoyance, Retraite complémentaire, Mutuelle, CIBTP, PROBTP.', cat:'SOCIAL',  tool:'raf'},
+  {title:'Planning collaborateurs',desc:'Planifiez les dossiers par collaborateur (Rita / Linda) sur plusieurs semaines avec récapitulatifs.', cat:'COMPTABILITE',tool:'planning'},
+];
+
+let formsCat = 'all';
+function selFCat(el, c) { formsCat=c; document.querySelectorAll('.fcat').forEach(x=>x.classList.remove('active')); el.classList.add('active'); renderFormulaires(); }
+
+function renderFormulaires() {
+  const q = (document.getElementById('f-search')||{value:''}).value.toLowerCase();
+  const grid = document.getElementById('fgrid'), empty = document.getElementById('f-empty');
+  if (!grid) return;
+  const oF = OUTILS.filter(o=>(formsCat==='all'||o.cat===formsCat)&&(!q||o.title.toLowerCase().includes(q)||o.desc.toLowerCase().includes(q)));
+  const fF = (appData.formulaires||[]).filter(f=>(formsCat==='all'||f.cat===formsCat)&&(!q||f.title.toLowerCase().includes(q)||(f.desc||'').toLowerCase().includes(q)));
+  updateCounters();
+  if (!oF.length && !fF.length) { grid.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display = 'none';
+  grid.innerHTML =
+    oF.map(o=>`<div class="fcard-tool" onclick="openTool('${o.tool}')">
+      <div class="fcard-tool-hdr">
+        <div class="fcard-ico" style="background:${CAT_BG[o.cat]}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="${CAT_TX[o.cat]}" stroke-width="1.5"><rect x="1" y="4" width="14" height="10" rx="1.5"/><path d="M5 4V3a1 1 0 011-1h4a1 1 0 011 1v1"/><line x1="8" y1="8" x2="8" y2="11"/><line x1="6.5" y1="9.5" x2="9.5" y2="9.5"/></svg></div>
+        <div><div class="fcard-tool-title">${o.title}</div><span class="tool-badge" style="background:${CAT_BG[o.cat]};color:${CAT_TX[o.cat]}">Outil intégré</span></div>
+      </div>
+      <div class="fcard-tool-desc">${o.desc}</div>
+      <div class="fcard-tool-foot">
+        <span class="fbadge" style="background:${CAT_BG[o.cat]};color:${CAT_TX[o.cat]}">${o.cat}</span>
+        <button class="btn-open-tool" onclick="event.stopPropagation();openTool('${o.tool}')">Ouvrir</button>
+      </div></div>`).join('') +
+    fF.map(f=>`<div class="fcard">
+      <div class="fcard-hdr">
+        <div class="fcard-ico" style="background:${CAT_BG[f.cat]||'#F1EFE8'}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="${CAT_TX[f.cat]||'#444'}" stroke-width="1.5"><rect x="3" y="1" width="10" height="14" rx="1.5"/><line x1="5.5" y1="6" x2="10.5" y2="6"/><line x1="5.5" y1="9" x2="10.5" y2="9"/><line x1="5.5" y1="12" x2="8" y2="12"/></svg></div>
+        <div class="fcard-title">${f.title}</div>
+      </div>
+      <div class="fcard-desc">${f.desc||'Aucune description.'}</div>
+      <div class="fcard-foot">
+        <span class="fbadge" style="background:${CAT_BG[f.cat]||'#F1EFE8'};color:${CAT_TX[f.cat]||'#444'}">${f.cat}</span>
+        <span class="fdate">${new Date(f.date).toLocaleDateString('fr-FR')}</span>
+      </div></div>`).join('');
+}
+
+function openFModal() {
+  document.getElementById('gm-title').textContent = 'Ajouter un formulaire';
+  document.getElementById('gm-body').innerHTML = `
+    <div class="gfg"><label class="gfl">Titre *</label><input class="gfi" id="gf-title" placeholder="Ex: Déclaration TVA"></div>
+    <div class="gfg"><label class="gfl">Description</label><textarea class="gfta" id="gf-desc" placeholder="Description..."></textarea></div>
+    <div class="gfg"><label class="gfl">Catégorie *</label><select class="gfs" id="gf-cat"><option value="FISCAL">Fiscal</option><option value="SOCIAL">Social</option><option value="COMPTABILITE">Comptabilité</option><option value="JURIDIQUE">Juridique</option><option value="GESTION">Gestion</option><option value="ADMINISTRATIF">Administratif</option><option value="AUTRES">Autres</option></select></div>
+    <div class="gfg"><label class="gfl">Lien (URL)</label><input class="gfi" id="gf-url" placeholder="https://..."></div>`;
+  document.getElementById('gm-save').onclick = () => {
+    const t = document.getElementById('gf-title').value.trim(); if (!t) { alert('Titre requis.'); return; }
+    if (!appData.formulaires) appData.formulaires = [];
+    appData.formulaires.push({ title:t, desc:document.getElementById('gf-desc').value, cat:document.getElementById('gf-cat').value, url:document.getElementById('gf-url').value, date:new Date().toISOString().slice(0,10) });
+    scheduleSave(); closeGModal(); renderFormulaires();
+  };
+  openGModal();
+}
+
+// ════════════════════════════════════════════════════════
+//  SUIVI DETTES
+// ════════════════════════════════════════════════════════
+let sdTabCurrent = 'autres';
+function sdTab(t, el) { sdTabCurrent=t; document.querySelectorAll('.sd-tab').forEach(x=>x.classList.remove('active')); el.classList.add('active'); renderDettes(); }
+
+function renderDettes() {
+  const soc = (document.getElementById('sd-soc')||{value:'AB ISOLATION 71'}).value;
+  const body = document.getElementById('sd-body'); if (!body) return;
+  const sd = appData.sdDettes || { autres:[], prel:[] };
+  if (sdTabCurrent === 'autres') {
+    const tot = sd.autres.reduce((s,r)=>s+(parseFloat(r.reelle)||0), 0);
+    let h = `<div class="sd-sec-title"><span>Autres dettes — ${soc}</span><span class="sd-total">Total : ${fmtE(tot)} €</span></div>
+    <div class="exp-bar"><span>Exporter :</span><button class="btn-pdf">PDF</button><button class="btn-xls">Excel</button></div>
+    <div class="tbl-scroll"><table class="sd-tbl"><thead><tr><th>Nature</th><th>Période</th><th>Montant à payer</th><th>Montant AMR</th><th>Montant réelle</th><th>Écart / pénalités</th><th>Info client</th><th>Date envoi</th><th>Moyen</th><th>Retour client</th><th></th></tr></thead><tbody>`;
+    sd.autres.forEach((r,i) => {
+      const ec = (parseFloat(r.reelle)||0) - (parseFloat(r.amr)||0);
+      h += `<tr><td><input value="${r.nature}" onchange="appData.sdDettes.autres[${i}].nature=this.value;scheduleSave()"></td><td><input value="${r.periode}" onchange="appData.sdDettes.autres[${i}].periode=this.value;scheduleSave()"></td><td><input type="number" value="${r.montant}" step="0.01" onchange="appData.sdDettes.autres[${i}].montant=parseFloat(this.value)||0;scheduleSave();renderDettes()"></td><td><input type="number" value="${r.amr}" step="0.01" onchange="appData.sdDettes.autres[${i}].amr=parseFloat(this.value)||0;scheduleSave();renderDettes()"></td><td><input type="number" value="${r.reelle}" step="0.01" onchange="appData.sdDettes.autres[${i}].reelle=parseFloat(this.value)||0;scheduleSave();renderDettes()"></td><td class="${ec>0?'pen-pos':'pen-zero'}">${fmtE(ec)} €</td><td><select onchange="appData.sdDettes.autres[${i}].info=this.value;scheduleSave()"><option${r.info===''?' selected':''}></option><option${r.info==='Oui'?' selected':''}>Oui</option><option${r.info==='Non'?' selected':''}>Non</option><option${r.info==='En attente'?' selected':''}>En attente</option></select></td><td><input type="date" value="${r.dateEnvoi||''}" onchange="appData.sdDettes.autres[${i}].dateEnvoi=this.value;scheduleSave()"></td><td><select onchange="appData.sdDettes.autres[${i}].moyen=this.value;scheduleSave()"><option${!r.moyen?' selected':''}></option><option${r.moyen==='Email'?' selected':''}>Email</option><option${r.moyen==='Courrier'?' selected':''}>Courrier</option><option${r.moyen==='Téléphone'?' selected':''}>Téléphone</option></select></td><td><input value="${r.retour||''}" onchange="appData.sdDettes.autres[${i}].retour=this.value;scheduleSave()"></td><td><button class="btn-del-r" onclick="appData.sdDettes.autres.splice(${i},1);scheduleSave();renderDettes()">✕</button></td></tr>`;
+    });
+    h += `</tbody></table></div><div class="add-sec"><div class="add-title">+ Ajouter une entrée</div><div class="add-grid"><select id="sa-nat"><option value="">Nature</option><option>TVA</option><option>IS</option><option>CVAE</option><option>CFE</option></select><input id="sa-per" placeholder="Période"><input type="number" id="sa-mont" placeholder="Montant à payer" step="0.01"><input type="number" id="sa-amr" placeholder="Montant AMR" step="0.01"><input type="number" id="sa-reel" placeholder="Montant réelle" step="0.01"><select id="sa-info"><option value="">Info client</option><option>Oui</option><option>Non</option><option>En attente</option></select></div><button class="btn-primary" onclick="addSDAutres()" style="margin-top:8px">Ajouter la ligne</button></div>`;
+    body.innerHTML = h;
+  } else if (sdTabCurrent === 'prel') {
+    const tot = sd.prel.reduce((s,r)=>s+(parseFloat(r.du)||0), 0);
+    let h = `<div class="sd-sec-title"><span>Prélèvement à la source — ${soc}</span><span class="sd-total">Total : ${fmtE(tot)} €</span></div>
+    <div class="exp-bar"><span>Exporter :</span><button class="btn-pdf">PDF</button><button class="btn-xls">Excel</button></div>
+    <div class="tbl-scroll"><table class="sd-tbl"><thead><tr><th>Période</th><th>Montant prélevé</th><th>Montant dû</th><th>Écart</th><th>Statut</th><th>Date règlement</th><th>Observations</th><th></th></tr></thead><tbody>`;
+    sd.prel.forEach((r,i) => {
+      const ec = (parseFloat(r.preleve)||0) - (parseFloat(r.du)||0);
+      h += `<tr><td><input value="${r.periode}" onchange="appData.sdDettes.prel[${i}].periode=this.value;scheduleSave()"></td><td><input type="number" value="${r.preleve}" step="0.01" onchange="appData.sdDettes.prel[${i}].preleve=parseFloat(this.value)||0;scheduleSave();renderDettes()"></td><td><input type="number" value="${r.du}" step="0.01" onchange="appData.sdDettes.prel[${i}].du=parseFloat(this.value)||0;scheduleSave();renderDettes()"></td><td class="${Math.abs(ec)>0.01?'pen-pos':'pen-zero'}">${fmtE(ec)} €</td><td><select onchange="appData.sdDettes.prel[${i}].statut=this.value;scheduleSave()"><option${r.statut==='En cours'?' selected':''}>En cours</option><option${r.statut==='Régularisé'?' selected':''}>Régularisé</option><option${r.statut==='Litige'?' selected':''}>Litige</option></select></td><td><input type="date" value="${r.dateReg||''}" onchange="appData.sdDettes.prel[${i}].dateReg=this.value;scheduleSave()"></td><td><input value="${r.obs||''}" onchange="appData.sdDettes.prel[${i}].obs=this.value;scheduleSave()"></td><td><button class="btn-del-r" onclick="appData.sdDettes.prel.splice(${i},1);scheduleSave();renderDettes()">✕</button></td></tr>`;
+    });
+    h += `</tbody></table></div><div class="add-sec"><div class="add-title">+ Ajouter une entrée</div><div class="add-grid"><input id="sp-per" placeholder="Période"><input type="number" id="sp-pre" placeholder="Montant prélevé" step="0.01"><input type="number" id="sp-du" placeholder="Montant dû" step="0.01"><select id="sp-stat"><option value="">Statut</option><option>Régularisé</option><option>En cours</option><option>Litige</option></select><input id="sp-obs" placeholder="Observations"></div><button class="btn-primary" onclick="addSDPrel()" style="margin-top:8px">Ajouter la ligne</button></div>`;
+    body.innerHTML = h;
+  } else {
+    const tA = sd.autres.reduce((s,r)=>s+(parseFloat(r.reelle)||0),0);
+    const tP = sd.prel.reduce((s,r)=>s+(parseFloat(r.du)||0),0);
+    const tPen = sd.autres.reduce((s,r)=>s+Math.max(0,(parseFloat(r.reelle)||0)-(parseFloat(r.amr)||0)),0);
+    body.innerHTML = `<div class="rcap-grid"><div class="rcap-card"><div class="rcap-lbl">Total autres dettes</div><div class="rcap-val">${fmtE(tA)} €</div></div><div class="rcap-card"><div class="rcap-lbl">Total prélèvement source</div><div class="rcap-val">${fmtE(tP)} €</div></div><div class="rcap-card"><div class="rcap-lbl">Total pénalités</div><div class="rcap-val red">${fmtE(tPen)} €</div></div><div class="rcap-card"><div class="rcap-lbl">Total général</div><div class="rcap-val">${fmtE(tA+tP)} €</div></div></div>
+    <div class="tbl-scroll"><table class="sd-tbl" style="min-width:400px"><thead><tr><th>Catégorie</th><th>Nb lignes</th><th>Total dettes</th><th>Total pénalités</th></tr></thead><tbody>
+    <tr><td>Autres dettes</td><td>${sd.autres.length}</td><td>${fmtE(tA)} €</td><td class="${tPen>0?'pen-pos':'pen-zero'}">${fmtE(tPen)} €</td></tr>
+    <tr><td>Prélèvement à la source</td><td>${sd.prel.length}</td><td>${fmtE(tP)} €</td><td class="pen-zero">0,00 €</td></tr>
+    <tr style="font-weight:700;background:#f5f5f3"><td>Total</td><td>${sd.autres.length+sd.prel.length}</td><td>${fmtE(tA+tP)} €</td><td class="${tPen>0?'pen-pos':'pen-zero'}">${fmtE(tPen)} €</td></tr>
+    </tbody></table></div>`;
+  }
+}
+function addSDAutres(){const n=document.getElementById('sa-nat').value,p=document.getElementById('sa-per').value;if(!n&&!p){alert('Nature ou période requise.');return;}if(!appData.sdDettes)appData.sdDettes={autres:[],prel:[]};appData.sdDettes.autres.push({nature:n,periode:p,montant:parseFloat(document.getElementById('sa-mont').value)||0,amr:parseFloat(document.getElementById('sa-amr').value)||0,reelle:parseFloat(document.getElementById('sa-reel').value)||0,info:document.getElementById('sa-info').value,dateEnvoi:'',moyen:'',retour:''});scheduleSave();renderDettes();}
+function addSDPrel(){const p=document.getElementById('sp-per').value;if(!p){alert('Période requise.');return;}if(!appData.sdDettes)appData.sdDettes={autres:[],prel:[]};appData.sdDettes.prel.push({periode:p,preleve:parseFloat(document.getElementById('sp-pre').value)||0,du:parseFloat(document.getElementById('sp-du').value)||0,statut:document.getElementById('sp-stat').value,dateReg:'',obs:document.getElementById('sp-obs').value});scheduleSave();renderDettes();}
+
+// ════════════════════════════════════════════════════════
+//  SUIVI RAF
+// ════════════════════════════════════════════════════════
+let rafType = 'URSSAF/MSA', rafFilter = 'toutes';
+function rafSelType(el){rafType=el.dataset.t;document.querySelectorAll('.raf-stab').forEach(x=>x.classList.remove('active'));el.classList.add('active');renderRAF();}
+function rafSetF(el){rafFilter=el.dataset.f;document.querySelectorAll('.raf-fbtn').forEach(x=>x.classList.remove('active'));el.classList.add('active');renderRAF();}
+
+function renderRAF() {
+  const q = (document.getElementById('raf-q')||{value:''}).value.toLowerCase();
+  const rafData = appData.rafData || [];
+  const list = rafData.filter(s=>{
+    if(s.type!==rafType)return false;
+    if(rafFilter==='dette'&&s.statut!=='dette')return false;
+    if(rafFilter==='solde'&&s.statut!=='solde')return false;
+    if(rafFilter==='autres'&&(s.statut==='dette'||s.statut==='solde'))return false;
+    if(q&&!s.nom.toLowerCase().includes(q))return false;
+    return true;
+  });
+  const ft = rafData.filter(s=>s.type===rafType);
+  document.getElementById('r-tot').textContent = ft.length;
+  document.getElementById('r-det').textContent = ft.filter(s=>s.statut==='dette').length;
+  document.getElementById('r-sol').textContent = ft.filter(s=>s.statut==='solde').length;
+  document.getElementById('r-rem').textContent = ft.filter(s=>s.statut==='remise').length;
+  updateCounters();
+  const tb = document.getElementById('raf-tbody'); if (!tb) return;
+  if (!list.length) { tb.innerHTML='<tr><td colspan="8" style="text-align:center;color:#9a9a9a;padding:24px">Aucune société pour ce filtre.</td></tr>'; return; }
+  tb.innerHTML = list.map((s,vi) => {
+    const gi = rafData.indexOf(s);
+    const per = s.debut&&s.fin ? s.debut+' – '+s.fin : '—';
+    const badge = s.statut==='solde'?`<span class="rbadge rb-solde">Solde à jour</span>`:s.statut==='radie'?`<span class="rbadge rb-radie">${fmtE(s.montant)}€ (Radiée)</span>`:s.statut==='sortie'?`<span class="rbadge rb-sortie">${fmtE(s.montant)}€ (Sortie)</span>`:`<span class="rbadge rb-dette">${fmtE(s.montant)}€</span>`;
+    return `<tr><td><input type="checkbox"></td><td style="color:#9a9a9a">${vi+1}</td><td style="font-weight:600">${s.nom}</td><td>${badge}</td><td style="font-size:10px;color:#6b6b6b">${tdayFmt()}</td><td style="font-size:10px;color:#6b6b6b;max-width:150px">${s.cause||'—'}</td><td style="font-size:10px;color:#6b6b6b">${per}</td><td><div class="raf-act"><button class="btn-mod" onclick="openRafModal(${gi})">Modifier</button><button class="btn-rcap2">Récap</button><button class="btn-del2" onclick="if(confirm('Supprimer ?')){appData.rafData.splice(${gi},1);scheduleSave();renderRAF()}" title="Supprimer">✕</button></div></td></tr>`;
+  }).join('');
+}
+
+function openRafModal(idx) {
+  const s = idx>=0 ? (appData.rafData||[])[idx] : {nom:'',type:rafType,montant:'',statut:'dette',cause:'',debut:'',fin:''};
+  document.getElementById('gm-title').textContent = idx>=0 ? 'Modifier — '+s.nom : 'Ajouter une société';
+  document.getElementById('gm-body').innerHTML = `<div class="gfg"><label class="gfl">Nom *</label><input class="gfi" id="rf-nom" value="${s.nom||''}" placeholder="Ex: AB ISOLATION 71"></div><div class="gfg"><label class="gfl">Type de dette</label><select class="gfs" id="rf-type"><option value="URSSAF/MSA"${s.type==='URSSAF/MSA'?' selected':''}>URSSAF / MSA</option><option value="Prévoyance"${s.type==='Prévoyance'?' selected':''}>Prévoyance</option><option value="RetraiteCompl"${s.type==='RetraiteCompl'?' selected':''}>Retraite Complémentaire</option><option value="Mutuelle"${s.type==='Mutuelle'?' selected':''}>Mutuelle</option><option value="CIBTP"${s.type==='CIBTP'?' selected':''}>CIBTP</option><option value="PROBTP"${s.type==='PROBTP'?' selected':''}>PROBTP</option></select></div><div class="gfg"><label class="gfl">Montant (€)</label><input class="gfi" type="number" id="rf-mont" value="${s.montant||''}" step="0.01"></div><div class="gfg"><label class="gfl">Statut</label><select class="gfs" id="rf-stat"><option value="dette"${s.statut==='dette'?' selected':''}>Dette active</option><option value="solde"${s.statut==='solde'?' selected':''}>Solde à jour</option><option value="radie"${s.statut==='radie'?' selected':''}>Radiée</option><option value="sortie"${s.statut==='sortie'?' selected':''}>Sortie</option><option value="remise"${s.statut==='remise'?' selected':''}>Remise gracieuse</option></select></div><div class="gfg"><label class="gfl">Cause</label><textarea class="gfta" id="rf-cause">${s.cause||''}</textarea></div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="gfg"><label class="gfl">Période début</label><input class="gfi" id="rf-deb" value="${s.debut||''}" placeholder="Ex: Juillet 2022"></div><div class="gfg"><label class="gfl">Période fin</label><input class="gfi" id="rf-fin" value="${s.fin||''}" placeholder="Ex: Octobre 2025"></div></div>`;
+  document.getElementById('gm-save').onclick = () => {
+    const nom = document.getElementById('rf-nom').value.trim(); if (!nom) { alert('Nom requis.'); return; }
+    const obj = {nom,type:document.getElementById('rf-type').value,montant:parseFloat(document.getElementById('rf-mont').value)||0,statut:document.getElementById('rf-stat').value,cause:document.getElementById('rf-cause').value,debut:document.getElementById('rf-deb').value,fin:document.getElementById('rf-fin').value};
+    if (!appData.rafData) appData.rafData = [];
+    if (idx>=0) appData.rafData[idx]=obj; else appData.rafData.push(obj);
+    rafType = obj.type;
+    document.querySelectorAll('.raf-stab').forEach(x=>x.classList.toggle('active',x.dataset.t===rafType));
+    scheduleSave(); closeGModal(); renderRAF();
+  };
+  openGModal();
+}
+
+// ════════════════════════════════════════════════════════
+//  PLANNING
+// ════════════════════════════════════════════════════════
+let plTabA = 'planning';
+function plTab(t,el){plTabA=t;document.querySelectorAll('.pl-tab').forEach(x=>x.classList.remove('active'));el.classList.add('active');renderPlanning();}
+
+function renderPlanning() {
+  const fc = (document.getElementById('pl-fc')||{value:'Tous'}).value;
+  const fs = (document.getElementById('pl-fs')||{value:'Toutes'}).value;
+  const cont = document.getElementById('pl-content'); if (!cont) return;
+  const plDossiers = appData.plDossiers || [];
+  const plNonPl = appData.plNonPl || [];
+  updateCounters();
+  if (plTabA === 'planning') {
+    const sems = fs==='Toutes' ? [1,2,3] : [parseInt(fs)]; let h = '';
+    sems.forEach(s => {
+      const dd = plDossiers.filter(d=>d.s===s&&(fc==='Tous'||d.c===fc)); if (!dd.length) return;
+      const r=dd.filter(d=>d.c==='Rita').length, l=dd.filter(d=>d.c==='Linda').length;
+      h += `<div class="pl-sem-block"><div class="pl-sem-hdr"><div class="pl-sem-lbl">Semaine ${s}</div><div class="pl-sem-stats">${dd.length} dossier(s) · <span class="r">Rita : ${r}</span> · <span class="l">Linda : ${l}</span></div></div><div class="pl-days">`;
+      JOURS.forEach(j => {
+        const jd = dd.filter(d=>d.j===j);
+        h += `<div><div class="pl-day-title">${j} <span class="pl-day-cnt">(${jd.length})</span></div>`;
+        jd.forEach(d => { const gi=plDossiers.indexOf(d); h+=`<div class="dos-card ${d.c==='Linda'?'linda':''}" onclick="if(confirm('Retirer ${d.nom} du planning ?')){appData.plNonPl.push({nom:appData.plDossiers[${gi}].nom});appData.plDossiers.splice(${gi},1);scheduleSave();renderPlanning()}" title="Cliquer pour retirer"><span class="dos-name">${d.nom}</span><span class="dos-init">${d.c==='Rita'?'R':'L'}</span></div>`; });
+        h += `<button class="btn-add-dos" onclick="plOpenAdd(${s},'${j}')">+ Ajouter</button></div>`;
+      });
+      h += '</div></div>';
+    });
+    cont.innerHTML = h || '<div style="text-align:center;color:#9a9a9a;padding:28px;font-size:12px">Aucun dossier pour ce filtre.</div>';
+  } else if (plTabA === 'nonpl') {
+    let h = `<div style="font-size:13px;font-weight:700;margin-bottom:14px">Non planifiés (${plNonPl.length})</div>`;
+    plNonPl.forEach((d,i) => { h+=`<div style="display:flex;align-items:center;justify-content:space-between;padding:9px 12px;border:1px solid rgba(0,0,0,.1);border-radius:8px;margin-bottom:7px;background:#f9f9f9"><span style="font-size:12px;font-weight:600">${d.nom}</span><div style="display:flex;gap:7px"><button style="padding:4px 11px;border-radius:7px;border:1px solid rgba(0,0,0,.15);background:#fff;font-size:11px;cursor:pointer;font-family:inherit" onclick="plPlanifier(${i})">Planifier</button><button style="padding:4px 11px;border-radius:7px;border:1px solid #F09595;background:none;font-size:11px;cursor:pointer;color:#c0392b;font-family:inherit" onclick="appData.plNonPl.splice(${i},1);scheduleSave();renderPlanning()">Retirer</button></div></div>`; });
+    h += `<button class="btn-primary" style="margin-top:12px" onclick="plAddNP()">+ Ajouter un dossier</button>`;
+    cont.innerHTML = h;
+  } else if (plTabA === 'recap-c') {
+    let h = '<div style="overflow-x:auto"><table class="pl-tbl" style="min-width:540px"><thead><tr><th>Collaborateur</th><th>Total</th>';
+    JOURS.forEach(j=>h+=`<th>${j}</th>`); h += '<th>S1</th><th>S2</th><th>S3</th></tr></thead><tbody>';
+    ['Rita','Linda'].forEach(c => { const dd=plDossiers.filter(d=>d.c===c); h+=`<tr><td style="font-weight:600">${c}</td><td>${dd.length}</td>`; JOURS.forEach(j=>h+=`<td>${dd.filter(d=>d.j===j).length}</td>`); [1,2,3].forEach(s=>h+=`<td>${dd.filter(d=>d.s===s).length}</td>`); h+='</tr>'; });
+    h += `<tr style="font-weight:700;background:#f5f5f3"><td>Total</td><td>${plDossiers.length}</td>`; JOURS.forEach(j=>h+=`<td>${plDossiers.filter(d=>d.j===j).length}</td>`); [1,2,3].forEach(s=>h+=`<td>${plDossiers.filter(d=>d.s===s).length}</td>`);
+    h += '</tr></tbody></table></div>'; cont.innerHTML = h;
+  } else {
+    let h = '<div style="overflow-x:auto"><table class="pl-tbl" style="min-width:490px"><thead><tr><th>Semaine</th><th>Total</th>';
+    JOURS.forEach(j=>h+=`<th>${j}</th>`); h += '<th>Rita</th><th>Linda</th></tr></thead><tbody>';
+    [1,2,3].forEach(s => { const dd=plDossiers.filter(d=>d.s===s); h+=`<tr><td style="font-weight:600">Semaine ${s}</td><td>${dd.length}</td>`; JOURS.forEach(j=>h+=`<td>${dd.filter(d=>d.j===j).length}</td>`); h+=`<td style="color:#185FA5;font-weight:600">${dd.filter(d=>d.c==='Rita').length}</td><td style="color:#3B6D11;font-weight:600">${dd.filter(d=>d.c==='Linda').length}</td></tr>`; });
+    h += `<tr style="font-weight:700;background:#f5f5f3"><td>Total</td><td>${plDossiers.length}</td>`; JOURS.forEach(j=>h+=`<td>${plDossiers.filter(d=>d.j===j).length}</td>`); h += `<td style="color:#185FA5">${plDossiers.filter(d=>d.c==='Rita').length}</td><td style="color:#3B6D11">${plDossiers.filter(d=>d.c==='Linda').length}</td></tr>`;
+    h += '</tbody></table></div>'; cont.innerHTML = h;
+  }
+}
+
+function plOpenAdd(s, j) {
+  document.getElementById('gm-title').textContent = `Ajouter — ${j}, Semaine ${s}`;
+  document.getElementById('gm-body').innerHTML = `<div class="gfg"><label class="gfl">Nom du dossier *</label><input class="gfi" id="pl-nom" placeholder="Ex: AB ISOLATION 71"></div><div class="gfg"><label class="gfl">Collaborateur</label><select class="gfs" id="pl-col"><option value="Rita">Rita</option><option value="Linda">Linda</option></select></div><div class="gfg"><label class="gfl">Semaine</label><select class="gfs" id="pl-sem"><option value="1"${s===1?' selected':''}>Semaine 1</option><option value="2"${s===2?' selected':''}>Semaine 2</option><option value="3"${s===3?' selected':''}>Semaine 3</option></select></div><div class="gfg"><label class="gfl">Jour</label><select class="gfs" id="pl-jour"><option${j==='Lundi'?' selected':''}>Lundi</option><option${j==='Mardi'?' selected':''}>Mardi</option><option${j==='Mercredi'?' selected':''}>Mercredi</option><option${j==='Jeudi'?' selected':''}>Jeudi</option><option${j==='Vendredi'?' selected':''}>Vendredi</option></select></div>`;
+  document.getElementById('gm-save').onclick = () => {
+    const nom = document.getElementById('pl-nom').value.trim(); if (!nom) { alert('Nom requis.'); return; }
+    if (!appData.plDossiers) appData.plDossiers = [];
+    appData.plDossiers.push({nom:nom.toUpperCase(),c:document.getElementById('pl-col').value,s:parseInt(document.getElementById('pl-sem').value),j:document.getElementById('pl-jour').value});
+    scheduleSave(); closeGModal(); renderPlanning();
+  };
+  openGModal();
+}
+function plPlanifier(i){const nom=(appData.plNonPl||[])[i].nom;appData.plNonPl.splice(i,1);plTabA='planning';document.querySelectorAll('.pl-tab').forEach((x,k)=>x.classList.toggle('active',k===0));renderPlanning();setTimeout(()=>plOpenAdd(1,'Lundi'),50);setTimeout(()=>{const el=document.getElementById('pl-nom');if(el)el.value=nom;},100);}
+function plAddNP(){document.getElementById('gm-title').textContent='Ajouter dossier non planifié';document.getElementById('gm-body').innerHTML=`<div class="gfg"><label class="gfl">Nom *</label><input class="gfi" id="np-nom" placeholder="Ex: NOUVEAU CLIENT"></div>`;document.getElementById('gm-save').onclick=()=>{const nom=document.getElementById('np-nom').value.trim();if(!nom){alert('Nom requis.');return;}if(!appData.plNonPl)appData.plNonPl=[];appData.plNonPl.push({nom:nom.toUpperCase()});scheduleSave();closeGModal();renderPlanning();};openGModal();}
+
+function openGModal(){document.getElementById('gmodal-bg').classList.add('open');}
+function closeGModal(){document.getElementById('gmodal-bg').classList.remove('open');}
+
+// ════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════
+document.getElementById('sd-date').value = new Date().toISOString().slice(0,10);
+loadFromServer().then(() => connectWS());
+</script>
+</body>
+</html>
